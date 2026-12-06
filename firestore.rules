@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Solo pueden leer y escribir las cuentas de esta lista.
+    // Para dar o quitar acceso: edita la lista, y pulsa "Publicar" en Firestore > Reglas.
+    function autorizado() {
+      return request.auth != null
+        && request.auth.token.email.lower() in [
+          'tucorreo@ejemplo.com',
+          'presidente@ejemplo.com'
+        ];
+    }
+    match /{document=**} {
+      allow read, write: if autorizado();
+    }
+  }
+}
