@@ -9,7 +9,7 @@ Coste: el plan gratuito de Firebase (Spark) sobra para un club.
 2. **Compilación > Authentication > Comenzar**. En «Método de acceso» activa **Correo electrónico/contraseña** y **Google**.
 3. **Compilación > Firestore Database > Crear base de datos**. Elige modo **producción** y la región `eur3 (europe-west)`.
 4. **Configuración del proyecto (rueda dentada) > Tus apps > icono `</>` (Web)**. Ponle un nombre y registra la app. Copia el bloque `firebaseConfig` que te muestra.
-5. Abre `public/firebase-config.js` y sustituye los `PEGA_AQUI` por esos valores.
+5. Abre `docs/firebase-config.js` y sustituye los `PEGA_AQUI` por esos valores.
 
 ## 2. Decidir quién puede entrar
 1. Abre `firestore.rules` y cambia los correos de ejemplo por los de las personas autorizadas (el tuyo incluido).
