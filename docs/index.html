@@ -424,14 +424,14 @@ aside.side .menu button:hover{background:#fbf1bf;color:#111214}
 aside.side .menu button[aria-current=page],aside.side .menu button[aria-current=page]:hover{background:#f2c200;color:#111;font-weight:800;box-shadow:0 2px 8px rgba(232,189,0,.4)}
 aside.side .menu button[aria-current=page] svg{stroke:#111}
 aside.side .foot{color:#4a4d54}
-/* ---- ajuste: tabla del Diario a todo el ancho, con el concepto y la empresa repartiendo el espacio ---- */
-.dia{width:100%}
-.dia table,.shell.full .dia table{width:100%!important;min-width:100%!important;table-layout:auto}
-.dia th,.dia td{white-space:nowrap!important;width:1%;max-width:none!important;min-width:0!important}
-.dia th:nth-child(4),.dia td:nth-child(4){white-space:normal!important;width:auto!important;min-width:200px!important}
-.dia th:nth-child(5),.dia td:nth-child(5){white-space:normal!important;width:auto!important;min-width:110px!important}
-.dia th:nth-child(6),.dia td:nth-child(6){white-space:normal!important;width:auto!important;min-width:100px!important;max-width:200px!important}
-.dia th:nth-child(7),.dia td:nth-child(7){white-space:normal!important;min-width:70px!important}
+/* ---- tablas: cada columna se ajusta a su texto, con un tope; si es mas largo baja a otra linea (lo calcula fitTables) ---- */
+.xl table.measure{width:max-content!important;min-width:0!important;table-layout:auto!important}
+.xl table.measure thead{display:none!important}
+.xl table.measure th,.xl table.measure td{white-space:nowrap!important;max-width:none!important;width:auto!important;min-width:0!important}
+.xl table.fit{table-layout:fixed!important;width:100%!important;min-width:0!important}
+.xl table.fit th,.xl table.fit td{overflow-wrap:break-word;max-width:none!important;min-width:0!important}
+.xl table.fit td:not(.num):not(.act):not(.xsel),.xl table.fit th:not(.num):not(.act):not(.xsel){white-space:normal!important}
+.xl table.fit td.num,.xl table.fit th.num,.xl table.fit td.act,.xl table.fit td.xsel,.xl table.fit th.xsel{white-space:nowrap!important}
 .xl td,.xl th{padding:2px 7px!important}
 /* calendario compacto con boton */
 .wcal{max-width:236px!important;padding:4px!important;margin:4px 0 6px!important}
@@ -452,6 +452,7 @@ input[type=date]{width:auto!important;max-width:150px;padding:3px 6px!important;
 /* una sola letra, clara y legible, en toda la aplicacion (igual que en documentos oficiales: sans-serif limpia) */
 body,body *:not(textarea):not(code):not(pre){font-family:Inter,"Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif!important}
 body{font-size:15px;-webkit-font-smoothing:antialiased;letter-spacing:0}
+.shell.full .xl table,.xl.narrow table,.xl.wide table,.shell .xl table,.xl td,.xl th,.xfilt input,.xfilt th{font-family:Inter,"Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif!important}
 .xl table{font-size:14px!important}
 </style>
 </head>
@@ -1845,7 +1846,7 @@ function render() {
   const menu = GROUPS.map(([g, ks]) => `<div class="grp">${g}</div>` + ks.map(k => `<button data-act="go" data-v="${k}"${k === S.view ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${label[k]}</button>`).join('')).join('');
   app.innerHTML = `<div class="shell${S.full ? ' full' : ''}${S.menuOpen ? ' mopen' : ''}">${S.menuOpen ? '<div class="mback" data-act="menuToggle"></div>' : ''}<aside class="side"><div class="brand"><span class="logo"><img src="${CREST}" alt="Escudo del C.D. Cayón"></span><div><b>${esc(C.nombre)}</b><small>Contabilidad · ${tlabel(C.temporada)}</small></div></div><nav class="menu" aria-label="Secciones">${menu}</nav><div class="foot"><span class="dot"></span>En línea · se guarda solo<br><a href="#" data-act="logout" style="color:inherit;opacity:.8">Cerrar sesión (${esc((S.user || {}).email || '')})</a></div></aside>
   <div class="content"><div class="topbar">${S.full ? '<button class="btn" data-act="menuToggle" style="margin-right:10px">☰ Menú</button>' : ''}<span class="crumb">${label[S.view] || ''}</span><span class="sp"></span><button class="btn" data-act="print" style="margin-right:8px">🖨 Imprimir</button><button class="btn" data-act="fullscreen" style="margin-right:8px">${S.full ? '⮌ Salir de pantalla completa' : '⛶ Pantalla completa'}</button><span class="badge">Temporada ${tlabel(C.temporada)}</span></div><main>${(views[S.view] || vInicio)(K)}</main></div></div>`;
-  enhanceTables();
+  enhanceTables(); fitTables();
   const rf = $('form[data-reg]'); if (rf && FORMS[rf.dataset.form].live) FORMS[rf.dataset.form].live(rf, null);
 }
 function go(v) { if (v !== S.view) { F.socios = {q: '', estado: ''}; S.lim = {}; } S.view = v; S.menuOpen = false; if (location.hash !== '#' + v) location.hash = v; render(); window.scrollTo(0, 0); }
@@ -2105,6 +2106,32 @@ function openDD(btn, i, tb, st, off, data) {
 }
 document.addEventListener('click', e => { if (!e.target.closest('#xdd')) closeDD(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDD(); });
+const FIT_CAP = 250;
+const FIT_CTX = document.createElement('canvas').getContext('2d');
+function fitTables() {
+  document.querySelectorAll('main .tw.xl table').forEach(tb => {
+    try {
+      if (!tb.tHead || tb.tHead.rows.length < 1) return;
+      const hr = tb.tHead.rows[0]; if ([...hr.cells].some(c => c.colSpan > 1)) return;
+      const n = hr.cells.length; if (!n) return;
+      const old = tb.querySelector('colgroup'); if (old) old.remove();
+      tb.classList.remove('fit'); tb.classList.add('measure');
+      const body = [...hr.cells].map((c, j) => { let m = 0; [...tb.tBodies].forEach(tbd => [...tbd.rows].forEach(r => { const td = r.cells[j]; if (td && r.cells.length === n) m = Math.max(m, td.getBoundingClientRect().width); })); return m; });
+      tb.classList.remove('measure');
+      const hasF = !!tb.querySelector('tr.xfilt'), cg = document.createElement('colgroup');
+      [...hr.cells].forEach((c, j) => {
+        const sel = c.classList.contains('xsel'), num = c.classList.contains('num') || sel || c.classList.contains('act');
+        const cs = getComputedStyle(c); FIT_CTX.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+        const words = (c.textContent || '').trim().split(/\s+/), hw = Math.max(0, ...words.map(x => FIT_CTX.measureText(x).width)) + 30;
+        let w = num ? Math.max(body[j], hw) : Math.max(Math.min(body[j], FIT_CAP), hw);
+        if (hasF && !sel) w = Math.max(w, 78);
+        const col = document.createElement('col'); col.style.width = Math.ceil(w) + 'px'; cg.appendChild(col);
+      });
+      tb.insertBefore(cg, tb.firstChild); tb.classList.add('fit');
+    } catch (e) {}
+  });
+}
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { fitTables(); } catch (e) {} });
 function enhanceTables() {
   document.querySelectorAll('main .tw.xl:not(.nofilt)').forEach((tw, ti) => {
     if (tw.dataset.enh) return; tw.dataset.enh = '1';
