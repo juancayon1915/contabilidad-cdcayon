@@ -2123,7 +2123,8 @@ function fitTables() {
         const sel = c.classList.contains('xsel'), num = c.classList.contains('num') || sel || c.classList.contains('act');
         const cs = getComputedStyle(c); FIT_CTX.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
         const words = (c.textContent || '').trim().split(/\s+/), hw = Math.max(0, ...words.map(x => FIT_CTX.measureText(x).width)) + 30;
-        let w = num ? Math.max(body[j], hw) : Math.max(Math.min(body[j], FIT_CAP), hw);
+        const cap = /concepto|descripci/i.test(c.textContent || '') ? 460 : /empresa|nombre|apellidos|rival|cuenta/i.test(c.textContent || '') ? 300 : FIT_CAP;
+        let w = num ? Math.max(body[j], hw) : Math.max(Math.min(body[j], cap), hw);
         if (hasF && !sel) w = Math.max(w, 78);
         const col = document.createElement('col'); col.style.width = Math.ceil(w) + 'px'; cg.appendChild(col);
       });
