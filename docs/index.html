@@ -424,6 +424,19 @@ aside.side .menu button:hover{background:#fbf1bf;color:#111214}
 aside.side .menu button[aria-current=page],aside.side .menu button[aria-current=page]:hover{background:#f2c200;color:#111;font-weight:800;box-shadow:0 2px 8px rgba(232,189,0,.4)}
 aside.side .menu button[aria-current=page] svg{stroke:#111}
 aside.side .foot{color:#4a4d54}
+/* ---- ajuste: columnas al contenido y calendario compacto ---- */
+.xl table,.shell.full .xl table,.shell.full .xl.narrow table,.shell.full .xl.wide table,.xl.narrow table,.xl.wide table,.modal .tw.xl table{width:max-content!important;min-width:0!important}
+.dia th:nth-child(4),.dia td:nth-child(4){white-space:normal!important;width:auto!important;min-width:0!important;max-width:380px!important}
+.dia th:nth-child(5),.dia td:nth-child(5),.dia th:nth-child(6),.dia td:nth-child(6),.dia th:nth-child(7),.dia td:nth-child(7){white-space:normal!important;min-width:0!important;max-width:200px!important}
+.xl td,.xl th{padding:2px 5px!important}
+.wcal{max-width:236px!important;padding:4px!important;margin:4px 0 6px!important}
+.wcal .ch{margin-bottom:2px!important}.wcal .ch b{font-size:13px!important}
+.wcal .ch button,.wcal .cq button{padding:0 7px!important;font-size:12px!important}
+.wcal .cg{gap:1px!important}.wcal .cg span{font-size:10px!important;padding:1px 0!important}
+.wcal .cg button{padding:1px 0!important;font-size:12px!important;line-height:1.35}
+.wcal .cq{margin-top:4px!important}
+input[type=date]{width:auto!important;max-width:150px;padding:3px 6px!important;font-size:13px;min-height:0;line-height:1.3}
+.frow>input[type=date]{width:150px!important}
 </style>
 </head>
 <body>
