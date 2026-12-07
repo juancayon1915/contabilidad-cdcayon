@@ -437,6 +437,8 @@ aside.side .foot{color:#4a4d54}
 .wcal .cq{margin-top:4px!important}
 input[type=date]{width:auto!important;max-width:150px;padding:3px 6px!important;font-size:13px;min-height:0;line-height:1.3}
 .frow>input[type=date]{width:150px!important}
+.wcalbtn{border:1px solid #8f8f8f;border-bottom-width:2px;background:linear-gradient(#fafafa,#e6e6e6);padding:2px 10px;font:inherit;font-size:13px;cursor:pointer;color:#111;margin:2px 0 4px}
+.wcalbtn:hover{background:#cfe3ff}
 </style>
 </head>
 <body>
@@ -861,7 +863,7 @@ function calHTML(sel) {
   for (let d = 1; d <= days; d++) { const iso = y + '-' + p2(m + 1) + '-' + p2(d), cls = [iso === sel ? 'sel' : '', iso === today ? 'tod' : '', inSeason(iso) ? '' : 'off'].filter(Boolean).join(' '); cells += `<button type="button" class="${cls}" data-act="calPick" data-v="${iso}">${d}</button>`; }
   return `<div class="ch"><button type="button" data-act="calNav" data-d="-12" title="Año anterior">«</button><button type="button" data-act="calNav" data-d="-1" title="Mes anterior">‹</button><b>${MESL[m]} ${y}</b><button type="button" data-act="calNav" data-d="1" title="Mes siguiente">›</button><button type="button" data-act="calNav" data-d="12" title="Año siguiente">»</button></div><div class="cg">${DOW.map(x => `<span>${x}</span>`).join('')}${cells}</div><div class="cq"><button type="button" data-act="calPick" data-v="${today}">Hoy</button><button type="button" data-act="calPick" data-v="${ayerISO()}">Ayer</button></div>`;
 }
-function calBox(q) { W.calSel = parseFecha(q) || ''; const base = W.calSel || todayISO(); W.calY = +base.slice(0, 4); W.calM = +base.slice(5, 7) - 1; return `<div class="wcal" id="wcal">${calHTML(W.calSel)}</div>`; }
+function calBox(q) { W.calSel = parseFecha(q) || ''; const base = W.calSel || todayISO(); W.calY = +base.slice(0, 4); W.calM = +base.slice(5, 7) - 1; return `<div class="wcalw"><button type="button" class="wcalbtn" id="wcalbtn" data-act="calToggle" title="Abrir calendario" aria-expanded="false">📅 Calendario ▾</button><div class="wcal" id="wcal" hidden>${calHTML(W.calSel)}</div></div>`; }
 function conceptosTop() {
   const gen = new Set(['socio', 'base', 'publi', 'taquilla']), m = new Map();
   S.diario.forEach(d => { if (!d.concepto || gen.has(d.src)) return; const k = norm(d.concepto), o = m.get(k) || {c: d.concepto, n: 0, t: 0}; o.n++; o.t += cents(d.importe); m.set(k, o); });
@@ -1891,6 +1893,7 @@ const ACT = {
   verDel: () => { const ids = $$('#modal input[data-vdel]:checked').map(c => c.dataset.vdel); if (!ids.length) return toast('Marca primero los conceptos que quieras borrar.', true); confirmDlg('Eliminar ' + ids.length + (ids.length > 1 ? ' conceptos' : ' concepto'), 'Se borrar' + (ids.length > 1 ? 'án los conceptos marcados' : 'á el concepto marcado') + ' de este asiento. No se puede deshacer.', 'Eliminar', async () => { const ok = await write(async () => { for (const id of ids) await deleteRec('diario', id); }); if (ok) toast(ids.length + (ids.length > 1 ? ' eliminados' : ' eliminado')); }); },
   addLinea: t => { const d = byId(S.diario, t.dataset.id); if (d) openWizard('apunte', null, {pre: {fecha: d.fecha, empresa: d.empresa}}); },
   wizSame: () => openWizard('apunte', null, {pre: {fecha: W.data.fecha, empresa: W.data.empresa}}),
+  calToggle: () => { const c = $('#wcal'), b = $('#wcalbtn'); if (!c) return; c.hidden = !c.hidden; if (b) { b.innerHTML = c.hidden ? '📅 Calendario ▾' : '📅 Calendario ▴'; b.setAttribute('aria-expanded', String(!c.hidden)); } },
   calNav: t => { const m = W.calM + (+t.dataset.d); W.calY += Math.floor(m / 12); W.calM = ((m % 12) + 12) % 12; $('#wcal').innerHTML = calHTML(W.calSel); },
   calPick: t => { const i = $('#winp'); if (i) { i.value = fdate(t.dataset.v); wizNext(); } },
   unifAs: () => { const p = asientoPlan(), n = p.reduce((a, g) => a + g.length, 0); if (!p.length) return toast('No hay conceptos de la misma empresa y día repartidos en asientos distintos.'); confirmDlg('Agrupar por empresa', `Hay ${p.length} empresa${p.length > 1 ? 's' : ''}-día con ${n} conceptos repartidos en asientos distintos. Se juntarán en ${p.length} asiento${p.length > 1 ? 's' : ''} (uno por empresa y día). Los importes, las cuentas y los saldos no cambian.`, 'Sí, agrupar', unificarAsientos); },
