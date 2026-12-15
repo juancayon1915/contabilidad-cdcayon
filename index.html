@@ -763,7 +763,7 @@ function hmQuick(K) {
 }
 function inicioMenu(K) {
   return `<div class="hm-head"><img src="${CREST}" alt="Escudo del C.D. Cayón"><div><h1>CD Cayón · Menú principal</h1><p>Contabilidad del club · Temporada ${tlabel(season())}</p></div></div>
-  <h2 class="hm-h" style="margin-top:6px">Resumen de la temporada</h2>${hmKpis(K)}${hmQuick(K)}<h2 class="hm-h">Un vistazo visual</h2>${inicioCharts(K)}`;
+  <h2 class="hm-h" style="margin-top:6px">Resumen de la temporada</h2>${hmKpis(K)}${hmQuick(K)}<h2 class="hm-h">Un vistazo visual</h2>${inicioCharts(K)}<h2 class="hm-h">Ingresos y gastos por mes</h2>${mcSection()}`;
 }
 function vInicio(K) {
   const C = S.cfg;
@@ -1464,13 +1464,70 @@ function gastoSub() {
   return {rows: [...m.values()].sort((a, b) => b.c - a.c), tot};
 }
 function gastoCta(rows) { const m = new Map(); rows.forEach(r => { const o = m.get(r.cod) || {cod: r.cod, c: 0, n: 0, subs: [], ds: []}; o.c += r.c; o.n += r.n; o.subs.push(r.sub); o.ds.push(...r.ds); m.set(r.cod, o); }); return [...m.values()].sort((a, b) => b.c - a.c); }
+/* ---------- ingresos y gastos por mes, separados por caja y cuenta de tesorería ---------- */
+const MC_COLS = ['#5b9bc7', '#7c6fcf', '#d77fa1', '#4fb08c', '#d79a5c', '#8a8a7a'];
+function porCuentaMes() {
+  const C = S.cfg, list = C.cuentas.map((c, i) => ({id: c.id, nombre: c.nombre, tipo: c.tipo, ing: Array(12).fill(0), gas: Array(12).fill(0)}));
+  let nb = 0; list.forEach(a => { a.col = a.tipo === 'Caja' ? '#f5d60f' : MC_COLS[nb++ % MC_COLS.length]; });
+  const by = Object.fromEntries(list.map(a => [a.id, a]));
+  let otra = null;
+  S.diario.forEach(d => {
+    if (!inSeason(d.fecha) || String(d.cod).startsWith('H-')) return;
+    const p = planOf(d.cod), ing = (p ? p.tipo : d.tipo) === 'Ingreso', c = cents(d.importe), i = monthIdx(d.fecha);
+    let a = by[d.tes];
+    if (!a) { if (!otra) { otra = {id: '', nombre: 'Sin cuenta asignada', tipo: '', ing: Array(12).fill(0), gas: Array(12).fill(0), col: '#c9c3a0'}; list.push(otra); } a = otra; }
+    (ing ? a.ing : a.gas)[i] += c;
+  });
+  return list;
+}
+function mcChart(list, key, titulo) {
+  const W = 720, H = 250, L = 58, R = 10, T = 10, B = 26, iw = W - L - R, ih = H - T - B, gw = iw / 12, bw = Math.min(34, gw - 14);
+  const tot = i => list.reduce((a, x) => a + x[key][i], 0), mx = Math.max(1, ...MES.map((m, i) => tot(i)));
+  const nice = v => { const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
+  const top = nice(mx / 100 / 4) * 100 * 4, y = v => T + ih - v / top * ih;
+  const short = v => { const e = v / 100; return e >= 1000 ? (e / 1000).toLocaleString('es-ES', {maximumFractionDigits: 1}) + ' k€' : Math.round(e) + ' €'; };
+  let g = '', bars = '';
+  for (let i = 0; i <= 4; i++) { const v = top * i / 4, yy = y(v); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#e9e4c9"/><text x="${L - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#85836f">${short(v)}</text>`; }
+  MES.forEach((m, i) => {
+    const x = L + gw * i + (gw - bw) / 2; let acc = 0, segs = '', tip = `${m} · ${titulo.toLowerCase()} ${eur(tot(i))}`;
+    list.forEach(a => { const v = a[key][i]; if (v > 0) { const h = v / top * ih; segs += `<rect x="${x}" y="${y(acc + v)}" width="${bw}" height="${Math.max(0.5, h)}" fill="${a.col}" stroke="#fff" stroke-width="1"/>`; acc += v; tip += `\n${a.nombre}: ${eur(v)}`; } });
+    bars += `<g><title>${esc(tip)}</title>${segs}<text x="${L + gw * i + gw / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#5a5950">${m}</text>${acc > 0 ? `<text x="${L + gw * i + gw / 2}" y="${y(acc) - 4}" text-anchor="middle" font-size="9.5" fill="#5a5950">${short(acc)}</text>` : ''}</g>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(titulo)} por mes y cuenta de tesorería" style="width:100%;height:auto;display:block">${g}${bars}</svg>`;
+}
+function mcSection() {
+  const list = porCuentaMes(), yr = season();
+  const legend = list.map(a => `<span><i style="background:${a.col}"></i>${esc(a.nombre)}</span>`).join('');
+  const sum = (a, k) => a[k].reduce((x, y) => x + y, 0);
+  let body;
+  if (S.mcTable) {
+    const head1 = `<tr><th rowspan="2">Mes</th><th colspan="${list.length + 1}">Ingresos (€)</th><th colspan="${list.length + 1}">Gastos (€)</th><th rowspan="2">Resultado (€)</th></tr>`;
+    const head2 = '<tr>' + ['ing', 'gas'].map(() => list.map(a => `<th>${esc(a.nombre)}</th>`).join('') + '<th>Total</th>').join('') + '</tr>';
+    const tin = i => list.reduce((s, a) => s + a.ing[i], 0), tgs = i => list.reduce((s, a) => s + a.gas[i], 0);
+    const rows = MES.map((m, i) => `<tr><td>${m} ${i < 6 ? yr : yr + 1}</td>${list.map(a => `<td class="num">${eur(a.ing[i])}</td>`).join('')}<td class="num"><b>${eur(tin(i))}</b></td>${list.map(a => `<td class="num">${eur(a.gas[i])}</td>`).join('')}<td class="num"><b>${eur(tgs(i))}</b></td><td class="num ${tin(i) - tgs(i) < 0 ? 'neg' : ''}">${eur(tin(i) - tgs(i))}</td></tr>`).join('');
+    const TI = list.reduce((s, a) => s + sum(a, 'ing'), 0), TG = list.reduce((s, a) => s + sum(a, 'gas'), 0);
+    const foot = `<tr class="tot"><td>TOTAL</td>${list.map(a => `<td class="num">${eur(sum(a, 'ing'))}</td>`).join('')}<td class="num">${eur(TI)}</td>${list.map(a => `<td class="num">${eur(sum(a, 'gas'))}</td>`).join('')}<td class="num">${eur(TG)}</td><td class="num">${eur(TI - TG)}</td></tr>`;
+    body = `<div class="tw xl"><table><thead>${head1}${head2}</thead><tbody>${rows}${foot}</tbody></table></div>`;
+  } else {
+    body = `<h4 style="margin:12px 0 2px;color:#2e8a5a">Ingresos por mes</h4>${mcChart(list, 'ing', 'Ingresos')}<h4 style="margin:14px 0 2px;color:#c8472f">Gastos por mes</h4>${mcChart(list, 'gas', 'Gastos')}`;
+  }
+  return `<div class="card" style="margin-bottom:14px"><div class="legend"><b style="color:var(--ink)">Ingresos y gastos por mes · caja y bancos</b><span class="sp"></span>${legend}<button class="btn sm" data-act="mcTable">${S.mcTable ? 'Ver gráfico' : 'Ver como tabla'}</button><button class="btn sm" data-act="exportMes">⬇ Excel</button></div><p class="muted" style="margin:4px 0 0;font-size:12.5px">Temporada ${tlabel(season())}. Cada barra se divide según la cuenta de tesorería (caja o banco) donde entró o salió el dinero. No incluye el IVA ni los traspasos entre cuentas.</p>${body}</div>`;
+}
+function exportMes() {
+  const list = porCuentaMes(), yr = season(), head = ['Mes']; list.forEach(a => head.push('Ingresos ' + a.nombre + ' (€)')); head.push('Total ingresos (€)'); list.forEach(a => head.push('Gastos ' + a.nombre + ' (€)')); head.push('Total gastos (€)'); head.push('Resultado (€)');
+  const r = [head]; let TI = 0, TG = 0;
+  MES.forEach((m, i) => { const ti = list.reduce((s, a) => s + a.ing[i], 0), tg = list.reduce((s, a) => s + a.gas[i], 0); TI += ti; TG += tg; r.push([m + ' ' + (i < 6 ? yr : yr + 1), ...list.map(a => numEs(a.ing[i] / 100)), numEs(ti / 100), ...list.map(a => numEs(a.gas[i] / 100)), numEs(tg / 100), numEs((ti - tg) / 100)]); });
+  r.push(['TOTAL', ...list.map(a => numEs(a.ing.reduce((x, y) => x + y, 0) / 100)), numEs(TI / 100), ...list.map(a => numEs(a.gas.reduce((x, y) => x + y, 0) / 100)), numEs(TG / 100), numEs((TI - TG) / 100)]);
+  download('ingresos-gastos-por-mes-y-cuenta-' + tag() + '.csv', r);
+}
+
 function vGraficas() {
   const {rows, tot} = gastoSub(), max = rows.length ? rows[0].c : 1, cods = [...new Set(S.diario.filter(d => (tipoDe(d.cod) === 'Ingreso') === (S.gfT === 'ing')).map(d => d.cod))].sort();
   const bars = rows.slice(0, 25).map(r => `<div style="display:grid;grid-template-columns:minmax(140px,32%) 1fr 110px;gap:8px;align-items:center;padding:3px 0;border-bottom:1px dashed var(--grid)"><div style="font-size:13px" title="${esc(cuentaLabel(r.cod))}">${esc(r.sub)} <button type="button" class="chipsoc" data-act="gfVer" data-cod="${esc(r.cod)}" data-sub="${esc(r.sub)}">${r.n} ${r.n === 1 ? 'apunte' : 'apuntes'} · ver</button><br><small class="muted">${esc(cuentaLabel(r.cod))}</small></div><div style="background:#f3f3f3;height:16px"><div style="height:16px;width:${Math.max(1, r.c / max * 100).toFixed(1)}%;background:#0d2b55;border-radius:0 4px 4px 0"></div></div><div style="text-align:right;font-weight:700;font-size:13px">${eur(r.c)}</div></div>`).join('');
   const tbl = `<div class="tw xl"><table><thead><tr><th>Cuenta contable</th><th>Subcuenta</th><th>Nº apuntes</th><th>${S.gfT === 'ing' ? 'Ingreso' : 'Gasto'} (€)</th><th>% del total</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(cuentaLabel(r.cod))}</td><td>${esc(r.sub)}</td><td class="num"><button type="button" class="chipsoc" data-act="gfVer" data-cod="${esc(r.cod)}" data-sub="${esc(r.sub)}">${r.n}</button></td><td class="num">${eur(r.c)}</td><td class="num">${tot ? (r.c / tot * 100).toFixed(1).replace('.', ',') : '0'} %</td></tr>`).join('')}<tr class="tot"><td colspan="2">TOTAL ${S.gfT === 'ing' ? 'INGRESOS' : 'GASTOS'}</td><td class="num">${rows.reduce((a, r) => a + r.n, 0)}</td><td class="num">${eur(tot)}</td><td></td></tr></tbody></table></div>`;
   const ctas = gastoCta(rows), cmax = ctas.length ? ctas[0].c : 1;
   const cbars = ctas.map(r => `<div style="display:grid;grid-template-columns:minmax(140px,32%) 1fr 110px;gap:8px;align-items:center;padding:3px 0;border-bottom:1px dashed var(--grid)"><div style="font-size:13px">${esc(cuentaLabel(r.cod))}<br><small class="muted">${r.subs.length} subcuenta${r.subs.length > 1 ? 's' : ''}</small> <button type="button" class="chipsoc" data-act="gfVer" data-cod="${esc(r.cod)}" data-sub="">${r.n} ${r.n === 1 ? 'apunte' : 'apuntes'} · ver</button></div><div style="background:#f3f3f3;height:16px"><div style="height:16px;width:${Math.max(1, r.c / cmax * 100).toFixed(1)}%;background:${S.gfT === 'ing' ? '#1f8a4c' : '#f2c200'};border-radius:0 4px 4px 0"></div></div><div style="text-align:right;font-weight:700;font-size:13px">${eur(r.c)}</div></div>`).join('');
-  return xh('Gráficas · ' + (S.gfT === 'ing' ? 'Ingresos' : 'Gastos') + ' por subcuenta', `Temporada ${tlabel(season())} · suma de los ${S.gfT === 'ing' ? 'ingresos' : 'gastos'} del Diario agrupados por subcuenta.`, `<button class="btn primary" data-act="exportGraf">⬇ Descargar para Excel</button>`) + `<div class="toolbar"><label>Mostrar <select data-act="gfT"><option value="gas"${S.gfT !== 'ing' ? ' selected' : ''}>Gastos</option><option value="ing"${S.gfT === 'ing' ? ' selected' : ''}>Ingresos</option></select></label><label>Cuenta contable <select data-act="gfCod"><option value="">Todas</option>${cods.map(c => `<option value="${esc(c)}"${c === (S.gfCod || '') ? ' selected' : ''}>${esc(cuentaLabel(c))}</option>`).join('')}</select></label></div><div class="card"><h3>Total por cuenta contable (suma de sus subcuentas)</h3>${cbars || '<p class="muted">No hay datos.</p>'}</div><div class="card" style="margin-top:12px"><h3>Total ${S.gfT === 'ing' ? 'ingresos' : 'gastos'}: ${eur(tot)} · por subcuenta</h3>${bars || '<p class="muted">No hay datos.</p>'}${rows.length > 25 ? `<p class="muted">Se muestran las 25 mayores; el resto está en la tabla.</p>` : ''}</div><div style="margin-top:12px">${tbl}</div>`;
+  return xh('Gráficas · ' + (S.gfT === 'ing' ? 'Ingresos' : 'Gastos') + ' por subcuenta', `Temporada ${tlabel(season())} · suma de los ${S.gfT === 'ing' ? 'ingresos' : 'gastos'} del Diario agrupados por subcuenta.`, `<button class="btn primary" data-act="exportGraf">⬇ Descargar para Excel</button>`) + mcSection() + `<div class="toolbar"><label>Mostrar <select data-act="gfT"><option value="gas"${S.gfT !== 'ing' ? ' selected' : ''}>Gastos</option><option value="ing"${S.gfT === 'ing' ? ' selected' : ''}>Ingresos</option></select></label><label>Cuenta contable <select data-act="gfCod"><option value="">Todas</option>${cods.map(c => `<option value="${esc(c)}"${c === (S.gfCod || '') ? ' selected' : ''}>${esc(cuentaLabel(c))}</option>`).join('')}</select></label></div><div class="card"><h3>Total por cuenta contable (suma de sus subcuentas)</h3>${cbars || '<p class="muted">No hay datos.</p>'}</div><div class="card" style="margin-top:12px"><h3>Total ${S.gfT === 'ing' ? 'ingresos' : 'gastos'}: ${eur(tot)} · por subcuenta</h3>${bars || '<p class="muted">No hay datos.</p>'}${rows.length > 25 ? `<p class="muted">Se muestran las 25 mayores; el resto está en la tabla.</p>` : ''}</div><div style="margin-top:12px">${tbl}</div>`;
 }
 
 /* ---------- tabla dinámica ---------- */
@@ -1983,6 +2040,7 @@ const ACT = {
   menuToggle: () => { S.menuOpen = !S.menuOpen; render(); },
   go: t => go(t.dataset.v), closeModal,
   toggleTable: () => { S.chartTable = !S.chartTable; render(); },
+  mcTable: () => { S.mcTable = !S.mcTable; render(); }, exportMes,
   more: t => { S.lim[t.dataset.k] = limit(t.dataset.k, 100) + 100; render(); },
   verApunte: t => verApunte(t.dataset.id), editApunteX: t => { openWizard('apunte', byId(S.diario, t.dataset.id)); },
   todosPend: t => { const f = t.closest('form'), c = f.elements['clase'].value; f.elements['nums'].value = compress(S.socios.filter(s => s.clase === c && (s.estado === 'Pendiente' || s.estado === 'Parcial')).map(s => s.n)); FORMS.cobrar.live(f, null); },
