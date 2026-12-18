@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>C.D. Cayón · Tesorería</title>
 <meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
+<meta name="app-version" content="2026-12-18-2255">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light;--bg:#f2f4f7;--surface:#fff;--ink:#0f1b2d;--ink2:#455468;--muted:#76859a;--line:#e2e7ee;--soft:#f6f8fb;--side:#111214;--side2:#25272b;--sideink:#d3d5d9;--btn:#f2c200;--btnink:#111;--acc:#f2c200;--focus:#2a78d6;--s1:#2a78d6;--s2:#eb6834;--pos:#0f7a3f;--neg:#c0392b;--warn:#9a6700;--okbg:#e2f4e9;--badbg:#fbe7e5;--partbg:#fff2d6;--shadow:0 1px 2px rgba(15,27,45,.05),0 1px 3px rgba(15,27,45,.04);--shadow2:0 10px 40px rgba(15,27,45,.18)}
@@ -495,6 +497,69 @@ button.hm-kpi:hover{background:#fffbe0;transform:translateY(-1px)}
 @media (max-width:1150px){.hm-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:700px){.hm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-head h1{font-size:22px}}
 @media (max-width:480px){.hm-kpis{grid-template-columns:1fr}}
+/* ===== FORMULARIOS PROFESIONALES + CALENDARIO COMPACTO ===== */
+.xdlg{background:#fff;border:1px solid #e9e4c9;border-radius:16px;box-shadow:0 20px 50px rgba(44,44,40,.22),0 2px 6px rgba(44,44,40,.08);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);letter-spacing:0}
+.xdlg.wiz{width:min(520px,calc(100vw - 16px))}.xdlg.ficha{width:min(720px,calc(100vw - 16px))}
+.xtitle{background:#fffcec;border-bottom:1px solid #e9e4c9;padding:14px 52px 14px 20px;text-align:left;font-size:15px;font-weight:700;letter-spacing:-.01em;border-left:5px solid #f5d60f}
+.xtitle .dots{left:auto;right:12px}.xtitle .dots i:not(.r){display:none}
+.xtitle .dots i.r{width:28px;height:28px;border-radius:8px;background:transparent;border:0;display:grid;place-items:center;color:#85836f;font-style:normal}
+.xtitle .dots i.r::before{content:"\00d7";font-size:22px;line-height:1}
+.xtitle .dots i.r:hover{background:#f8f4dc;color:#2c2c28}
+.xdlg .wprog{padding:12px 20px 0;gap:4px}.xdlg .wprog i{height:4px;border-radius:99px;background:#efebd6}.xdlg .wprog i.ok{background:#f5d60f}.xdlg .wprog i.on{background:#2c2c28}
+.xbody{padding:16px 20px 8px;gap:16px}
+.xdlg .wq{font-size:16px;font-weight:700;margin:0 0 2px;color:var(--ink)}.xdlg .wq span{font-weight:700}
+.xdlg .wh{font-size:13px;color:var(--ink2);margin:0 0 8px}
+.xdlg .wi{border-radius:10px;border:1px solid #e9e4c9;background:#fffcec;font-size:13px}
+.xin{padding:2px 20px 14px}
+.winp{font-size:15px;padding:9px 12px;border:1px solid #ddd7b4;border-radius:10px;background:#fff}
+.winp:focus{outline:0;border-color:#f5d60f;box-shadow:0 0 0 3px rgba(245,214,15,.35)}
+.wbtns{width:128px;gap:8px}.wbtns.row{width:auto}
+.xb{border:1px solid #e0d9b0;border-radius:10px;background:#fff;color:var(--ink);font-size:13.5px;font-weight:600;padding:8px 12px;box-shadow:0 1px 2px rgba(44,44,40,.06)}
+.xb:hover{background:#fff8d6;border-color:#f5d60f}.xb:focus{outline:0;box-shadow:0 0 0 3px rgba(245,214,15,.45)}
+.xb.sm{font-size:12.5px;padding:6px 10px}.xb.danger{color:#c8472f;border-color:#efb9ac}
+.wbtns .xb:first-child:not(:disabled),.xb#wizok,.xb#fok{background:#f5d60f;border-color:transparent;font-weight:700;color:#2c2c28}
+.wbtns .xb:first-child:hover,.xb#wizok:hover,.xb#fok:hover{filter:brightness(1.05);background:#f5d60f}
+.werr{color:#c8472f;font-size:13px;min-height:18px}
+.xdlg .wlist{border:1px solid #e9e4c9;border-radius:10px;padding:4px;max-height:220px}
+.xdlg .wopt{padding:6px 10px;border-radius:7px;font-size:13.5px}.xdlg .wopt:hover,.xdlg .wopt:focus{background:#fff3b8}
+.wchk td{font-size:13.5px;padding:7px 8px;border-bottom:1px solid #efebd6!important}.wchk td.l{color:var(--muted);font-weight:600}
+.wchg{color:#7a5f00;font-size:12px}
+/* calendario compacto */
+.wcal{border:1px solid #e9e4c9;border-radius:12px;background:#fffefa;margin:4px 0 8px;padding:6px 8px;width:100%;max-width:236px}
+.wcal .ch{gap:2px;margin-bottom:2px}
+.wcal .ch b{font-size:12.5px;font-weight:700;flex:1;text-align:center}
+.wcal .ch button,.wcal .cq button{border:0;background:transparent;border-radius:6px;padding:0;width:22px;height:22px;font-size:14px;line-height:1;color:#5a5950;box-shadow:none}
+.wcal .ch button:hover{background:#f8f4dc;color:#2c2c28}
+.wcal .cg{gap:1px}
+.wcal .cg span{font-size:10px;font-weight:600;color:#85836f;padding:2px 0;text-transform:uppercase}
+.wcal .cg button{border:1px solid transparent;border-radius:6px;padding:0;height:25px;font-size:12px;color:#2c2c28}
+.wcal .cg button:hover{background:#fff3b8}
+.wcal .cg button.off{color:#b5b29b}
+.wcal .cg button.tod{border-color:#f5d60f;font-weight:700}
+.wcal .cg button.sel{background:#f5d60f;color:#2c2c28;font-weight:700}
+.wcal .cq{gap:4px;margin-top:4px;padding-top:4px;border-top:1px solid #efebd6}
+.wcal .cq button{width:auto;height:22px;padding:0 10px;font-size:12px;font-weight:600;border:1px solid #e0d9b0;border-radius:99px;background:#fff}
+.wcal .cq button:hover{background:#fff8d6;border-color:#f5d60f}
+.wchips{gap:5px}.wchip{border:1px solid #e0d9b0;border-bottom-width:1px;border-radius:99px;font-size:12px;font-weight:600;padding:3px 10px;background:#fff8d6;color:#2c2c28}
+.wchip:hover{background:#f5d60f}
+.wsel{border:1px solid #ddd7b4;border-radius:10px;font-size:13px;padding:7px 8px}
+/* formulario completo (filas y fichas) */
+.frow{display:grid;grid-template-columns:190px 1fr;border:0;border-bottom:1px solid #efebd6;border-radius:0;margin-top:0;padding:6px 0;gap:12px;align-items:center}
+.frow>span{background:transparent;border:0;padding:0 4px 0 0;font-size:13px;font-weight:600;color:var(--ink2)}
+.frow>input,.frow>select,.frow>textarea,.frow .npbox{margin:0;width:100%}
+.frow .npbox{width:auto}
+.regform .frow:last-of-type{border-bottom:0}
+@media (max-width:640px){.frow{grid-template-columns:1fr;gap:4px}.frow>span{border:0}}
+.fsec{border-left:0;border-bottom:2px solid #f5d60f;padding:0 0 4px;margin:14px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2);font-weight:700}
+.fsec small{color:var(--muted);text-transform:none;letter-spacing:0}
+.ffld,.ffld span{font-size:12.5px;color:var(--ink2);font-weight:600;gap:4px}
+.ffld input,.ffld select{font-size:14px;padding:8px 10px;border:1px solid #ddd7b4;border-radius:10px;font-weight:400;color:var(--ink)}
+.ffld input:focus,.ffld select:focus,.frow input:focus,.frow select:focus,.frow textarea:focus{outline:0;border-color:#f5d60f;box-shadow:0 0 0 3px rgba(245,214,15,.35)}
+.ficha .xbody{gap:8px}
+.ficha .wbtns.row{border-top:1px solid #efebd6;padding-top:12px;margin-top:10px!important;flex-direction:row-reverse;justify-content:flex-start}
+.modal{border-radius:16px}
+.modal>header{border-bottom:1px solid #e9e4c9;background:#fffcec;border-radius:16px 16px 0 0}
+.modal>footer{background:#fffcec;border-top:1px solid #e9e4c9}
 </style>
 </head>
 <body>
@@ -502,7 +567,16 @@ button.hm-kpi:hover{background:#fffbe0;transform:translateY(-1px)}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js"></script>
+<script>
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDPFrja8YZgRTuKb88TrOZiYsktcYqt0B8",
+  authDomain: "cayon-tesoreria.firebaseapp.com",
+  projectId: "cayon-tesoreria",
+  storageBucket: "cayon-tesoreria.firebasestorage.app",
+  messagingSenderId: "98150832378",
+  appId: "1:98150832378:web:797a8215c82f5ca4a75143"
+};
+</script>
 <div id="modal" hidden></div>
 <div id="toast" aria-live="polite"></div>
 <script>
